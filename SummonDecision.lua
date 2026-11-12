@@ -50,6 +50,14 @@ function SummonDecision.Decide(snapshot)
 		return { intent = { action = "refuse", reason = "combat" }, shuffle = shuffleState }
 	end
 
+	-- The broom is instant where every mount has a cast time, so whenever the
+	-- controller offers a usable one it beats links, pins and target match.
+	local broom = snapshot.broom
+	if broom and broom.usable and not (situation.swimming or situation.submerged) then
+		return { intent = { action = "item", itemID = broom.itemID, from = "broom" },
+			shuffle = shuffleState }
+	end
+
 	local collection = snapshot.collection or {}
 	local outfit = snapshot.outfit
 	local preferences = snapshot.preferences or {}

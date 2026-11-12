@@ -506,6 +506,7 @@ end
 local function ClearSummonClick(button)
 	button:SetAttribute("type", nil)
 	button:SetAttribute("*clickbutton1", nil)
+	button:SetAttribute("item", nil)
 end
 
 -- A keybinding clicks on both edges and the secure action fires on the up
@@ -517,7 +518,12 @@ function MainWindowUI.SummonPreClick(button, Addon, down)
 		return
 	end
 	ClearSummonClick(button)
-	if Addon:SummonForActiveOutfit(true) then
+	local plan = Addon:SummonForActiveOutfit(true)
+	if not plan then return end
+	if plan.action == "item" then
+		button:SetAttribute("type", "item")
+		button:SetAttribute("item", "item:" .. plan.itemID)
+	elseif plan.action == "litemount" then
 		button:SetAttribute("type", "click")
 		button:SetAttribute("*clickbutton1", _G.LM_B1)
 	end

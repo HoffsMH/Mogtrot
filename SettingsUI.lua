@@ -249,6 +249,12 @@ function Addon:RegisterSettings()
 		"When a targeted player is on a mount you own and can use here, summon the same "
 			.. "mount. Restricted or unidentified targets use the normal outfit and "
 			.. "fallback choices.")
+	Checkbox("MOGTROT_PREFER_MAGIC_BROOM", "Prefer Magic Broom", false,
+		function() return MogtrotDB.preferMagicBroom and true or false end,
+		function(value) MogtrotDB.preferMagicBroom = value and true or false end,
+		"During Hallow's End, the mount key uses the Magic Broom in your bags before any "
+			.. "mount, because it is instant. Works from the keybinding or the Mount macro, "
+			.. "not /mogtrot summon.")
 	local getAutoMount, setAutoMount = AutoPinAccess(MountPinDomain)
 	Checkbox("MOGTROT_AUTO_PIN_MOUNTS", "Auto-pin new mounts", true,
 		getAutoMount, setAutoMount,

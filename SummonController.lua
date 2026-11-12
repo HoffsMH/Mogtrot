@@ -214,6 +214,19 @@ end
 
 local summonShuffleState = {}
 
+local MAGIC_BROOM_ITEM_ID = 37011
+
+-- Hallow's End's Magic Broom is a bag item, not a journal mount, so only the
+-- secure summon click can use it; /mogt summon never offers it.
+local function ReadBroom(canUseItem)
+	if not (canUseItem and MogtrotDB.preferMagicBroom) then return nil end
+	if C_Item.GetItemCount(MAGIC_BROOM_ITEM_ID) == 0 then return nil end
+	return {
+		itemID = MAGIC_BROOM_ITEM_ID,
+		usable = C_Item.IsUsableItem(MAGIC_BROOM_ITEM_ID) and not IsIndoors() or false,
+	}
+end
+
 local function SummonCollectionSnapshot()
 	local collection = {}
 	for _, mountID in ipairs(C_MountJournal.GetMountIDs()) do
@@ -235,7 +248,9 @@ local function SummonCollectionSnapshot()
 	return collection
 end
 
-function Addon:SummonForActiveOutfit(canDelegateLiteMount)
+-- Returns the plan when it needs the secure click to carry it out: a hand-over
+-- to LiteMount or a bag item. Only the summon button may pass canDelegate.
+function Addon:SummonForActiveOutfit(canDelegate)
 	local outfitID = C_TransmogOutfitInfo.GetActiveOutfitID()
 	local hasOutfit = outfitID ~= nil and outfitID ~= 0
 	local info = hasOutfit and self.outfitsByID and self.outfitsByID[outfitID]
@@ -247,6 +262,7 @@ function Addon:SummonForActiveOutfit(canDelegateLiteMount)
 		ReadTargetMount(), InspectTargetMount)
 	local result = ns.SummonDecision.Decide({
 		collection = SummonCollectionSnapshot(),
+		broom = ReadBroom(canDelegate),
 		situation = {
 			mounted = IsMounted(),
 			combat = InCombatLockdown(),
@@ -283,9 +299,10 @@ function Addon:SummonForActiveOutfit(canDelegateLiteMount)
 		self:RefuseSummon(false, "can't summon in combat.")
 		return
 	end
+	if plan.action == "item" then return plan end
 	local lines = {}
 	if plan.action == "litemount" then
-		if canDelegateLiteMount then return true end
+		if canDelegate then return plan end
 		self:RefuseSummon(true, "LiteMount fallback needs the Mogtrot keybinding or "
 			.. "action-bar macro.")
 		return

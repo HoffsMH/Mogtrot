@@ -346,7 +346,8 @@ function MacroSidebarUI.Attach(Addon, deps)
 
 			button:SetScript("OnEnter", function(self)
 				local title, text = Macro.SidebarTip(command,
-					Addon.FallbackMode and Addon:FallbackMode() == "litemount")
+					Addon.FallbackMode and Addon:FallbackMode() == "litemount"
+						or MogtrotDB.preferMagicBroom)
 				GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 				GameTooltip:SetText(title)
 				GameTooltip:AddLine(text, 1, 1, 1, true)

@@ -153,6 +153,7 @@ describe("SettingsUI sections", function()
 			"# Mounts",
 			"Summon fallback",
 			"Match target's mount",
+			"Prefer Magic Broom",
 			"Auto-pin new mounts",
 			"Mount pins expire in",
 			"# Hearthstones",

@@ -38,6 +38,30 @@ describe("SummonDecision.Decide", function()
 		assert.equals("target", result.intent.from)
 	end)
 
+	it("uses a usable broom ahead of the target and linked mounts", function()
+		local result = SummonDecision.Decide(Snapshot({
+			broom = { itemID = 37011, usable = true },
+			situation = { targetMountID = 102 },
+			preferences = { fallbackMode = "random", matchTarget = true },
+			outfit = { id = 7, name = "Set", linkedMountIDs = { [101] = true } },
+		}))
+		assert.same({ action = "item", itemID = 37011, from = "broom" }, result.intent)
+	end)
+
+	it("passes over a broom that cannot be used here or under water", function()
+		local outfit = { id = 7, name = "Set", linkedMountIDs = { [101] = true } }
+		local unusable = SummonDecision.Decide(Snapshot({
+			broom = { itemID = 37011, usable = false }, outfit = outfit,
+		}))
+		assert.equals(101, unusable.intent.mountID)
+
+		local swimming = SummonDecision.Decide(Snapshot({
+			broom = { itemID = 37011, usable = true }, outfit = outfit,
+			situation = { swimming = true },
+		}))
+		assert.equals(101, swimming.intent.mountID)
+	end)
+
 	it("returns shuffle state with an outfit choice", function()
 		local result = SummonDecision.Decide(Snapshot({
 			outfit = { id = 7, name = "Set",

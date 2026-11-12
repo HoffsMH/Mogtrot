@@ -89,6 +89,7 @@ read_globals = {
 	"GetSubZoneText",
 	"GetTime",
 	"GetZoneText",
+	"IsIndoors",
 	"IsMounted",
 	"IsUnitModelReadyForUI",
 	"issecretvalue",

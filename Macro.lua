@@ -147,12 +147,12 @@ end
 
 -- What a user can type for a command. Snap, summon and open run as addon
 -- code, so /mogt does them. A hearth or an outfit change needs a secure
--- click, and so does summon when it hands over to LiteMount; for those the
--- line is the macro's own /click.
-function Macro.TypedLine(command, liteMountFallback)
+-- click, and so does summon when it may hand over to LiteMount or use the
+-- broom; for those the line is the macro's own /click.
+function Macro.TypedLine(command, summonClicks)
 	if command == Macro.OPEN then return "/mogt" end
 	if command == Macro.SNAP then return "/mogt snap" end
-	if command == Macro.SUMMON and not liteMountFallback then return "/mogt summon" end
+	if command == Macro.SUMMON and not summonClicks then return "/mogt summon" end
 	local def = Macro.DEFS[command]
 	return def and def.target and "/click " .. def.target or nil
 end
@@ -171,10 +171,10 @@ local SIDEBAR_TIPS = {
 }
 
 -- Returns the tooltip title and text for a sidebar icon.
-function Macro.SidebarTip(command, liteMountFallback)
+function Macro.SidebarTip(command, summonClicks)
 	local tip = SIDEBAR_TIPS[command]
 	if not tip then return nil end
-	return tip[1], tip[2]:format(Macro.TypedLine(command, liteMountFallback))
+	return tip[1], tip[2]:format(Macro.TypedLine(command, summonClicks))
 end
 
 -- OPEN and LEAST have fixed icons Mogtrot owns, so a macro the user renamed or

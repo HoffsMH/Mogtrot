@@ -56,6 +56,17 @@ describe("MainWindowUI summon button", function()
 		assert.same({ true }, summons)
 	end)
 
+	it("puts a broom plan on the button as a secure item use", function()
+		local attributes = {}
+		button.SetAttribute = function(_, name, value) attributes[name] = value end
+		addon.SummonForActiveOutfit = function()
+			return { action = "item", itemID = 37011 }
+		end
+		MainWindowUI.SummonPreClick(button, addon, false)
+		assert.equals("item", attributes.type)
+		assert.equals("item:37011", attributes.item)
+	end)
+
 	it("summons once per key press in combat too", function()
 		_G.InCombatLockdown = function() return true end
 		MainWindowUI.SummonPreClick(button, addon, true)
