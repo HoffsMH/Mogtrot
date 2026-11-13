@@ -165,6 +165,43 @@ function LibraryDetailUI.DressUpSource(entry, dressUp)
 	return true
 end
 
+-- Blizzard's custom set link takes one entry per equipment slot, in slot
+-- order. A slot the look leaves out goes as zeros.
+function LibraryDetailUI.CustomSetList(look, createInfo, drawParts, lastSlot)
+	local list = {}
+	for slotID = 1, lastSlot do
+		local entry = type(look) == "table" and look[slotID]
+		local a, b, c = 0, 0, 0
+		if type(entry) == "table" then
+			a, b, c = drawParts(slotID, entry[1] or 0, entry[2] or 0, entry[3] or 0)
+		end
+		list[slotID] = createInfo(a, b, c)
+	end
+	return list
+end
+
+-- Puts the look in the chat box as a custom set link, the same link the
+-- Dressing Room's "post in chat" makes, without passing through it.
+function LibraryDetailUI.LinkLook(record, deps)
+	if not LibraryDetailUI.HasLook(record) then return false end
+	local list = LibraryDetailUI.CustomSetList(deps.decode(record.look),
+		deps.createInfo, deps.drawParts, deps.lastSlot)
+	local ok, link = pcall(deps.toLink, list)
+	if not ok or type(link) ~= "string" or link == "" then return false end
+	if not deps.insert(link) then deps.open(link) end
+	return true
+end
+
+-- Opens the Dressing Room on a stripped model wearing only the look, so
+-- nothing of the player's own gear rides along into a link made from there.
+function LibraryDetailUI.DressingRoomLook(record, deps)
+	if not LibraryDetailUI.HasLook(record) then return false end
+	local actor = deps.showActor()
+	if not actor then return false end
+	deps.dress(actor, deps.transmogList(deps.decode(record.look)))
+	return true
+end
+
 function LibraryDetailUI.SyncLibraryButton()
 	if not (pane and pane.Library) then return end
 	pane.Library:SetShown(LibraryDetailUI.ShouldOfferLibrary(ns.LibraryUI))
@@ -460,6 +497,58 @@ local function Ensure(library)
 	pane.Title2 = BuildIcon(pane, ExtraTooltip)
 	pane.Title2:SetPoint("TOPLEFT", MARGIN + ICON + GAP, -extrasTop)
 
+	local function ShareButton(label, tip, onClick)
+		local button = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
+		button:SetSize((PANE_W - MARGIN * 2 - (ICON + GAP) * 2 - GAP) / 2, 22)
+		button:SetText(label)
+		button:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText(label)
+			GameTooltip:AddLine(tip, 0.6, 0.6, 0.6, true)
+			GameTooltip:Show()
+		end)
+		button:SetScript("OnLeave", GameTooltip_Hide)
+		button:SetScript("OnClick", onClick)
+		return button
+	end
+
+	pane.DressingRoom = ShareButton("Dress up",
+		"Opens the Dressing Room on a bare model wearing only this look.",
+		function()
+			local render, codec = ns.LookRender, ns.LookCodec
+			if not (render and codec and DressUpFrame and DressUpFrame_Show) then return end
+			LibraryDetailUI.DressingRoomLook(shown, {
+				decode = codec.Decode,
+				transmogList = render.TransmogList,
+				dress = render.DressWhenLoaded,
+				showActor = function()
+					DressUpFrame_Show(DressUpFrame, nil, true)
+					local scene = DressUpFrame.ModelScene
+					return scene and scene:GetPlayerActor()
+				end,
+			})
+		end)
+	pane.DressingRoom:SetPoint("RIGHT", pane, "TOPRIGHT", -MARGIN, -(extrasTop + ICON / 2))
+
+	pane.Link = ShareButton("Link",
+		"Puts this look in the chat box as a custom set link.",
+		function()
+			local codec = ns.LookCodec
+			local collection = C_TransmogCollection
+			if not (codec and collection and ItemUtil and ChatFrameUtil
+				and collection.GetCustomSetHyperlinkFromItemTransmogInfoList) then return end
+			LibraryDetailUI.LinkLook(shown, {
+				decode = codec.Decode,
+				drawParts = codec.DrawParts,
+				createInfo = ItemUtil.CreateItemTransmogInfo,
+				lastSlot = INVSLOT_LAST_EQUIPPED or 19,
+				toLink = collection.GetCustomSetHyperlinkFromItemTransmogInfoList,
+				insert = ChatFrameUtil.InsertLink,
+				open = ChatFrameUtil.OpenChat,
+			})
+		end)
+	pane.Link:SetPoint("RIGHT", pane.DressingRoom, "LEFT", -GAP, 0)
+
 	pane.Transfer = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
 	pane.Transfer:SetSize(PANE_W - MARGIN * 2, 22)
 	pane.Transfer:SetPoint("TOPLEFT", MARGIN, -(extrasTop + ICON + GAP))
@@ -629,7 +718,11 @@ function LibraryDetailUI.Show(library, record)
 		frame.Title2.lines = { "No title was showing." }
 	end
 
-	if not LibraryDetailUI.HasLook(record) then
+	local hasLook = LibraryDetailUI.HasLook(record)
+	frame.Link:SetEnabled(hasLook)
+	frame.DressingRoom:SetEnabled(hasLook)
+
+	if not hasLook then
 		local lent = ns.LibraryBodies
 		if lent and lent.ReturnPaneBody then lent.ReturnPaneBody() end
 		frame.OwnScene:Hide()

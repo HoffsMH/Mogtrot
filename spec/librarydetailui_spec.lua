@@ -148,3 +148,81 @@ describe("LibraryDetailUI ctrl-click preview", function()
 		assert.is_false(called)
 	end)
 end)
+
+describe("LibraryDetailUI sharing a look", function()
+	local function Info(a, b, c) return { a, b, c } end
+	local function Draw(_slot, a, b, c) return a, b, c end
+	local function Decode(text)
+		assert.equal("look", text)
+		return { [1] = { 101, 0, 0 }, [3] = { 301, 302, 0 } }
+	end
+
+	it("sends every slot, with the slots the look leaves out as zeros", function()
+		local list = LibraryDetailUI.CustomSetList(Decode("look"), Info, Draw, 4)
+		assert.same({ { 101, 0, 0 }, { 0, 0, 0 }, { 301, 302, 0 }, { 0, 0, 0 } }, list)
+	end)
+
+	it("draws each slot through the codec", function()
+		local list = LibraryDetailUI.CustomSetList({ [3] = { 0, 302, 0 } }, Info,
+			function(slot, a, b, c)
+				if slot == 3 and a == 0 then return 77, b, c end
+				return a, b, c
+			end, 3)
+		assert.same({ 77, 302, 0 }, list[3])
+	end)
+
+	local function LinkDeps(log)
+		return {
+			decode = Decode, createInfo = Info, drawParts = Draw, lastSlot = 3,
+			toLink = function(list)
+				log.list = list
+				return "|Hcustomset:1|h[set]|h"
+			end,
+			insert = function(link)
+				log.inserted = link
+				return log.chatOpen
+			end,
+			open = function(link) log.opened = link end,
+		}
+	end
+
+	it("puts the link in an open chat box", function()
+		local log = { chatOpen = true }
+		assert.is_true(LibraryDetailUI.LinkLook({ look = "look" }, LinkDeps(log)))
+		assert.equal("|Hcustomset:1|h[set]|h", log.inserted)
+		assert.is_nil(log.opened)
+		assert.same({ 101, 0, 0 }, log.list[1])
+	end)
+
+	it("opens chat with the link when no chat box is open", function()
+		local log = {}
+		LibraryDetailUI.LinkLook({ look = "look" }, LinkDeps(log))
+		assert.equal("|Hcustomset:1|h[set]|h", log.opened)
+	end)
+
+	it("links nothing for an uncaptured look", function()
+		local log = {}
+		assert.is_false(LibraryDetailUI.LinkLook({ look = "" }, LinkDeps(log)))
+		assert.is_nil(log.list)
+	end)
+
+	it("dresses the Dressing Room's model in only the look", function()
+		local actor, dressed = {}, nil
+		assert.is_true(LibraryDetailUI.DressingRoomLook({ look = "look" }, {
+			decode = Decode,
+			transmogList = function(look) return { from = look } end,
+			showActor = function() return actor end,
+			dress = function(who, list) dressed = { who = who, list = list } end,
+		}))
+		assert.equal(actor, dressed.who)
+		assert.same({ 101, 0, 0 }, dressed.list.from[1])
+	end)
+
+	it("leaves the Dressing Room shut for an uncaptured look", function()
+		local opened = false
+		assert.is_false(LibraryDetailUI.DressingRoomLook({ look = "" }, {
+			showActor = function() opened = true end,
+		}))
+		assert.is_false(opened)
+	end)
+end)

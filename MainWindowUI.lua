@@ -543,7 +543,29 @@ local function BuildClickButtons(Addon, frame, deps)
 	toggle:SetSize(1, 1)
 	toggle:RegisterForClicks("AnyUp")
 	toggle:SetFrameRef("main", frame)
+	-- Combat locks the X, ESC and dragging, so the window steps aside when combat
+	-- starts and comes back when it ends. Only a secure snippet can hide it once
+	-- lockdown is in force. Toggling in between is a deliberate choice, so it
+	-- cancels the return.
+	local combatHider = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
+	combatHider:SetFrameRef("main", frame)
+	combatHider:SetAttribute("_onstate-combat", [[
+		local f = self:GetFrameRef("main")
+		if newstate == "1" then
+			if f:IsShown() then
+				f:Hide()
+				self:SetAttribute("reopen", true)
+			end
+		elseif self:GetAttribute("reopen") then
+			self:SetAttribute("reopen", nil)
+			f:Show()
+		end
+	]])
+	RegisterStateDriver(combatHider, "combat", "[combat] 1; 0")
+
+	toggle:SetFrameRef("combatHider", combatHider)
 	toggle:SetAttribute("_onclick", [[
+		self:GetFrameRef("combatHider"):SetAttribute("reopen", nil)
 		local f = self:GetFrameRef("main")
 		if f:IsShown() then
 			f:Hide()

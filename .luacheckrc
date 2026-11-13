@@ -110,6 +110,7 @@ read_globals = {
 	"InCombatLockdown",
 	"IsAltKeyDown",
 	"IsShiftKeyDown",
+	"RegisterStateDriver",
 	"ItemUtil",
 	-- The split-shoulder display strings, used only while shoulders are edited apart.
 	"LEFTSHOULDERSLOT",
