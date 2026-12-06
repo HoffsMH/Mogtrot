@@ -88,10 +88,15 @@ describe("OutfitLint sweep stores definitions", function()
 					},
 				} }
 			end,
-			GetSecondarySlotState = function() return false end,
+			-- The client refuses a missing option, so the stub does too.
+			GetSecondarySlotState = function(_, option)
+				assert(option ~= nil, "GetSecondarySlotState(slot, option)")
+				return false
+			end,
 			IsSlotWeaponSlot = function(slot) return slot == SLOT.MainHand end,
-			GetWeaponOptionsForSlot = function()
-				return { { weaponOption = OPTION_ONE_HAND, name = "One-Handed", enabled = true } }
+			GetOptionsForSlot = function(slot)
+				if slot ~= SLOT.MainHand then return {} end
+				return { { type = OPTION_ONE_HAND, name = "One-Handed", enabled = true } }
 			end,
 			GetEquippedSlotOptionFromTransmogSlot = function() return OPTION_ONE_HAND end,
 			GetLinkedSlotInfo = function(slot)

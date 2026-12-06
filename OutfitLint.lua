@@ -32,9 +32,25 @@ function OutfitLint.Build()
 	return select(4, GetBuildInfo()) or 0
 end
 
+-- The option Blizzard's window opens a slot on: the one the equipped gear
+-- selects, else the first enabled one. Armour slots can carry options too.
+local function SlotOption(slot)
+	local api = C_TransmogOutfitInfo
+	local options = api.GetOptionsForSlot(slot) or {}
+	local equipped = api.GetEquippedSlotOptionFromTransmogSlot(slot)
+	local first
+	for _, info in ipairs(options) do
+		if info.enabled then
+			if info.type == equipped then return equipped end
+			first = first or info.type
+		end
+	end
+	return first or Lint.OPTION_NONE
+end
+
 local function SlotDisplayName(slotInfo)
 	local name = _G[slotInfo.slotName]
-	if C_TransmogOutfitInfo.GetSecondarySlotState(slotInfo.slot) then
+	if C_TransmogOutfitInfo.GetSecondarySlotState(slotInfo.slot, SlotOption(slotInfo.slot)) then
 		if slotInfo.slot == Enum.TransmogOutfitSlot.ShoulderRight then
 			name = RIGHTSHOULDERSLOT
 		elseif slotInfo.slot == Enum.TransmogOutfitSlot.ShoulderLeft then
@@ -47,13 +63,13 @@ end
 -- Artifact options are omitted because their spec-specific slots distort the count.
 local function WeaponOptionsFor(slot)
 	if not C_TransmogOutfitInfo.IsSlotWeaponSlot(slot) then return nil end
-	local options = C_TransmogOutfitInfo.GetWeaponOptionsForSlot(slot)
+	local options = C_TransmogOutfitInfo.GetOptionsForSlot(slot)
 	if not options then return nil end
 
 	local out = {}
 	for _, info in ipairs(options) do
 		table.insert(out, {
-			option = info.weaponOption,
+			option = info.type,
 			name = info.name,
 			enabled = info.enabled,
 		})
@@ -105,23 +121,6 @@ function OutfitLint.MeasureViewed(_addon)
 	return outfitID, record
 end
 
--- The option Blizzard's window opens a weapon slot on: the one the equipped
--- weapon selects, else the first enabled one.
-local function WeaponOption(slot)
-	local api = C_TransmogOutfitInfo
-	if not api.IsSlotWeaponSlot(slot) then return Lint.OPTION_NONE end
-	local options = api.GetWeaponOptionsForSlot(slot) or {}
-	local equipped = api.GetEquippedSlotOptionFromTransmogSlot(slot)
-	local first
-	for _, info in ipairs(options) do
-		if info.enabled then
-			if info.weaponOption == equipped then return equipped end
-			first = first or info.weaponOption
-		end
-	end
-	return first or Lint.OPTION_NONE
-end
-
 -- The viewed outfit's slot infos per inventory slot, read through the API so
 -- Blizzard's window need not be open. Same parts BlizzardOutfitUI.CaptureViewedLook
 -- reads from the window's slot frames.
@@ -135,7 +134,7 @@ local function ViewedSlotEntries()
 	for _, group in ipairs(groups) do
 		for _, info in ipairs(group.appearanceSlotInfo or {}) do
 			if not info.isSecondary and (rangedShown or info.slotName ~= "RANGEDSLOT") then
-				local option = WeaponOption(info.slot)
+				local option = SlotOption(info.slot)
 				local entry = {
 					slotID = C_PaperDollInfo.GetInventorySlotInfo(info.slotName),
 					option = option,

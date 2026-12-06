@@ -601,8 +601,8 @@ local function Ensure(library)
 			option = function(slot, kind)
 				local slotFrame = preview:GetSlotFrame(slot, kind)
 				local info = slotFrame and slotFrame.slotData
-					and slotFrame.slotData.currentWeaponOptionInfo
-				return info and info.weaponOption
+					and slotFrame.slotData.currentOptionInfo
+				return info and info.type
 					or Enum.TransmogOutfitSlotOption.None
 			end,
 			setPending = api.SetPendingTransmog,

@@ -1,5 +1,26 @@
 # Mogtrot
 
+## 12.1.7-1
+
+Works with patch 12.1.7, which renamed parts of the transmog outfit API.
+
+### Fixed
+
+- Mogtrot no longer raises a Lua error on 12.1.7 when it reads outfit slots.
+  Weapon options and the Blizzard outfit window work again.
+
+### Added
+
+- Link a library look as a custom set, or open it in the Dressing Room.
+- Prefer Magic Broom. During Hallow's End the summon key and Mount macro use
+  the broom in your bags first, since it casts instantly. Off by default;
+  turn it on in Settings.
+
+### Changed
+
+- The main window hides when you enter combat and comes back afterwards, so
+  it can never lock up your screen mid-fight.
+
 ## 12.1.0-4
 
 A library of looks, hearthstones that follow your outfit, and a tidier main

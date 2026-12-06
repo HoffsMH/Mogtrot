@@ -30,7 +30,7 @@ function BlizzardOutfitUI.CaptureViewedLook(addon)
 			local entry = { slotID = slotID, primary = slotInfo }
 			local linked = C_TransmogOutfitInfo.GetLinkedSlotInfo(location:GetSlot())
 			if linked and linked.primarySlotInfo.slot == location:GetSlot() then
-				local option = slotFrame:GetCurrentWeaponOptionInfo().weaponOption
+				local option = slotFrame:GetCurrentOptionInfo().type
 				entry.secondary = C_TransmogOutfitInfo.GetViewedOutfitSlotInfo(
 					linked.secondarySlotInfo.slot, linked.secondarySlotInfo.type, option)
 			end
